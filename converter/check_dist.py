@@ -2,7 +2,7 @@
 
 Usage: check_dist.py <folder> <version>
 
-Lists every problem instead of stopping at the first one. Needs nothing but Python.
+Lists every problem instead of stopping at the first one. Needs nothing but Python 3.8 or newer.
 """
 import hashlib
 import json
@@ -13,8 +13,11 @@ MODELS = ("zipdepth", "depth-anything-3-small", "depth-anything-3-base")
 
 
 def sha256(path):
+    digest = hashlib.sha256()
     with open(path, "rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
+        while block := file.read(1 << 20):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def problems(folder, version):
