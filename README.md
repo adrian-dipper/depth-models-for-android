@@ -10,6 +10,8 @@ Three networks that see depth in an ordinary photo, made ready for the graphics 
 
 The agreement was measured on a PC, with the test photo `raccoon.png`. On Android, the three files were tested in an emulator, not yet on a phone: they run completely on the graphics chip and their maps have a correlation of at least 0.9996 with the PC's.
 
+Finished files are under [Releases](https://github.com/adrian-dipper/depth-models-for-android/releases). An app should check the checksum after downloading one.
+
 ## Building them
 
 It runs on Linux. On Windows it needs WSL with Ubuntu (`wsl --install -d Ubuntu`). From this folder:
@@ -33,7 +35,7 @@ On the same computer the result is the same file every time. Another processor m
 
 ## Using them
 
-| In `dist/` | What it is |
+| In `dist/` and in every release | What it is |
 |---|---|
 | `<model>-<version>.tflite` | The models. The version is in the name so that nothing saved on a phone mixes two of them up |
 | `models.json` | Everything below, for programs, and which originals were used |
@@ -74,6 +76,18 @@ The scripts explain each point where it happens.
 
 **Depth Anything 3:** only the distance picture for one photo is kept, everything for several photos and cameras is gone. Attention works with tables of four dimensions instead of five. Fixed factors are multiplied into the layer before them. The pattern for the position is stored for this one size. Enlarging by a transposed convolution is written as enlarging and convolving. The script is based on [the one from litert-community](https://huggingface.co/litert-community/Depth-Anything-3-Small), but keeps two things that it leaves out: corners stay aligned when enlarging, and the head keeps its pattern for the position. On the test photo, the nearness from the ready-made Small file there has a correlation of 0.998 with the original and is up to 63 % of the range off in single places. The one from here is off by at most 0.1 %.
 
+## Making a release
+
+1. Raise `VERSION` and add a section to `CHANGELOG.md`. `bash scripts/check-changelog.sh x.y.z` shows the text of the release.
+2. Merge it into `main`. The workflow *Release* builds the models, checks the files and puts them into a **draft** of a release. Nobody else sees the draft.
+3. Compare the draft's `SHA256SUMS` with your own `dist/`. If the models are the same, what was tested on Android is what will be released. If GitHub's computer rounded differently, download the draft into `dist/` and run the Android test with it:
+
+   ```powershell
+   gh release download vx.y.z --dir dist --clobber
+   ```
+
+4. Publish the draft on GitHub. A published version is never changed again, because apps rely on its checksums.
+
 ## Changing the converter's versions
 
 `converter/requirements.in` names what is needed, `requirements.txt` the exact version and content of every package. After a change of the first one, make the second one again:
@@ -81,3 +95,14 @@ The scripts explain each point where it happens.
 ```bash
 cd converter && ../build/bin/uv pip compile requirements.in --generate-hashes --python-version 3.12 --python-platform x86_64-manylinux_2_35 --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match -o requirements.txt
 ```
+
+## Licences
+
+The scripts and the Android test are under the [Apache License 2.0](LICENSE), Copyright 2026 Adrian Dipper. The models belong to their authors and keep their licences:
+
+| Model | Licence |
+|---|---|
+| ZipDepth | [MIT](https://github.com/fabiotosi92/ZipDepth/blob/main/LICENSE), Copyright (c) 2026 Fabio Tosi |
+| Depth Anything 3 Small and Base | [Apache License 2.0](https://github.com/ByteDance-Seed/depth-anything-3/blob/main/LICENSE), Copyright 2025 The Depth Anything 3 Team |
+
+ZipDepth's authors trained it with depth maps made by Depth Anything V2 Large, whose own weights are under CC BY-NC 4.0. Those weights are not part of ZipDepth or of this repository.

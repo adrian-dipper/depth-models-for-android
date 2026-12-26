@@ -38,7 +38,8 @@ An emulator on this PC uses OpenGL, a phone usually OpenCL. A pass in the emulat
 
 ## Before publishing
 
-- ZipDepth learned from maps made by Depth Anything V2 Large, whose weights are for non-commercial use only. The authors do not say what follows for ZipDepth's weights (their repository is MIT). Whether it is published is still to be decided.
-- Choose a licence for this repository. `convert_depth_anything.py` is based on an Apache 2.0 script.
+- Decided on 2026-12-26: ZipDepth is published under the MIT licence of its repository. It learned from maps made by Depth Anything V2 Large, whose weights are for non-commercial use only; the README says so.
+- Decided on 2026-12-26: this repository is under the Apache License 2.0, because `convert_depth_anything.py` is based on an Apache 2.0 script. The models keep their authors' licences.
+- A release starts as a draft made by GitHub. It is published by hand, after its files are known to be the ones that ran on Android.
 - Times measured on a phone are not published, also not in the git history.
 - Pseudo-3D Gallery's rules forbid ready-made model files. They have to change before it can use a release.
