@@ -19,6 +19,7 @@ from models import MODELS, nearness
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PHOTO = "raccoon.png"
+REPOSITORY = "https://github.com/adrian-dipper/depth-models-for-android"
 
 
 def picture(model, photo):
@@ -77,6 +78,7 @@ def notice(models):
     if any(m["id"].startswith("depth-anything") for m in models):
         lines += ["", "The conversion of Depth Anything 3 is based on `convert_da3.py` from "
                   "https://huggingface.co/litert-community/Depth-Anything-3-Small, Apache-2.0."]
+    lines += ["", f"The scripts that made these files are in {REPOSITORY}, Copyright 2026 Adrian Dipper, Apache-2.0."]
     lines += ["", f"`{PHOTO}` is `face` from SciPy, cut to 576 × 768. Its source, "
               "https://pixnio.com/fauna-animals/raccoons/raccoon-procyon-lotor, says public domain (CC0)."]
     return "\n".join(lines) + "\n"
