@@ -1,0 +1,16 @@
+# Python, the converter, the authors' original files and the finished models
+/build/
+/dist/
+*.tflite
+*.safetensors
+*.pth
+*.onnx
+__pycache__/
+
+# Log/OS files
+*.log
+
+# Machine-local tool state
+.remember/
+.claude/settings.local.json
+.claude/worktrees/

@@ -1,0 +1,8 @@
+# LF in the repo and in the checkout: the scripts run on Linux, also when the checkout is on Windows.
+* text=auto
+*.sh  text eol=lf
+*.py  text eol=lf
+*.yml text eol=lf
+*.txt text eol=lf
+*.in  text eol=lf
+*.png binary
