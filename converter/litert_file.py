@@ -13,8 +13,8 @@ REFUSED = {
     "GATHER_ND", "GATHER", "TOPK_V2", "PACK", "SPLIT", "FLEX_ERF", "ERF", "TRANSPOSE_CONV", "BROADCAST_TO",
 }
 
-# Phones calculate with 16 bits, where sums over many points become coarse or too large. That gives wrong numbers
-# without any error message, so averages have to be taken in small steps.
+# Phones calculate with 16 bits, where sums over many points of a picture become coarse or too large. That gives wrong
+# numbers without any error message, so such averages have to be taken in small steps.
 MOST_POINTS_AT_ONCE = 100
 
 NAMES = {code: name for name, code in vars(schema.BuiltinOperator).items() if not name.startswith("_")}
@@ -67,13 +67,21 @@ def operations(model):
 
 
 def points_at_once(model, name, operation, graph):
-    """Over how many points an average or a sum goes, 0 for other operations."""
+    """Over how many points an average or a sum goes, 0 for other operations.
+
+    Tables with three dimensions hold for each point the numbers that describe it: batch, point, number. Averaging those
+    numbers is layer normalisation. It does not count, because phones do it well: the ready-made Depth Anything 3 Small
+    of litert-community has the same ones and was compared on a phone's graphics chip.
+    """
     if name == "AVERAGE_POOL_2D":
         return operation.builtinOptions.filterHeight * operation.builtinOptions.filterWidth
     if name in ("MEAN", "SUM"):
         shape = graph.tensors[operation.inputs[0]].shape
         data = model.buffers[graph.tensors[operation.inputs[1]].buffer].data
-        return math.prod(int(shape[axis]) for axis in np.frombuffer(bytes(data), np.int32))
+        axes = {int(axis) % len(shape) for axis in np.frombuffer(bytes(data), np.int32)}
+        if len(shape) == 3:
+            axes.discard(2)
+        return math.prod(int(shape[axis]) for axis in axes)
     return 0
 
 
@@ -88,7 +96,7 @@ def problems(model):
         found.append(f"It contains {large} tables with more than four dimensions, which graphics chips refuse.")
     most = max((points_at_once(model, *operation) for operation in operations(model)), default=0)
     if most > MOST_POINTS_AT_ONCE:
-        found.append(f"It adds up {most} points at once, which is too coarse with the 16 bits of a graphics chip.")
+        found.append(f"It adds up {most} points of the picture at once, which is too coarse with the 16 bits of a graphics chip.")
     for name, operation, _ in operations(model):
         options = operation.builtinOptions
         if name.startswith("RESIZE_") and options.alignCorners and options.halfPixelCenters:

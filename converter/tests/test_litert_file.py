@@ -40,7 +40,15 @@ class ProblemsTest(unittest.TestCase):
         for then in (lambda x: x.mean((2, 3), keepdim=True), lambda x: F.avg_pool2d(x, 64, 64)):
             found = litert_file.problems(converted(then))
             self.assertEqual(len(found), 1, found)
-            self.assertIn("adds up 4096 points at once", found[0])
+            self.assertIn("adds up 4096 points of the picture at once", found[0])
+
+    def test_in_a_table_of_points_only_averages_over_the_points_are_reported(self):
+        def table(x):
+            return x.reshape(1, 8 * 8, 256)
+
+        self.assertEqual(litert_file.problems(converted(lambda x: F.layer_norm(table(x), (256,)))), [])
+        found = litert_file.problems(converted(lambda x: x.reshape(1, 256, 64).mean(1, keepdim=True)))
+        self.assertIn("adds up 256 points of the picture at once", " ".join(found))
 
     def test_an_average_in_small_steps_is_fine(self):
         self.assertEqual(litert_file.problems(converted(in_steps)), [])
