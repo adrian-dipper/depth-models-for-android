@@ -14,3 +14,9 @@ __pycache__/
 .remember/
 .claude/settings.local.json
 .claude/worktrees/
+
+# The Android test
+/android-test/build/
+.gradle/
+.kotlin/
+local.properties
