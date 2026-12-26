@@ -1,0 +1,7 @@
+# What the conversion needs. The exact versions of these and of everything they need are in requirements.txt, see README.md.
+litert-torch==0.12.0
+torch==2.13.0+cpu
+einops
+omegaconf
+addict
+scipy
