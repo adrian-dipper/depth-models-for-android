@@ -8,6 +8,8 @@ Three networks that see depth in an ordinary photo, made ready for the graphics 
 | [Depth Anything 3 Small](https://huggingface.co/depth-anything/DA3-SMALL) | 504 × 896 | 55 MB | correlation of the nearness 0.9999999 |
 | [Depth Anything 3 Base](https://huggingface.co/depth-anything/DA3-BASE) | 504 × 896 | 205 MB | correlation of the nearness 0.9999995 |
 
+ZipDepth is the fastest of the three, Depth Anything 3 Base the slowest.
+
 The agreement was measured on a PC, with the test photo `raccoon.png`. On Android, the three files were tested in an emulator, not yet on a phone: they run completely on the graphics chip and their maps have a correlation of at least 0.9996 with the PC's.
 
 Finished files are under [Releases](https://github.com/adrian-dipper/depth-models-for-android/releases). An app should check the checksum after downloading one.
