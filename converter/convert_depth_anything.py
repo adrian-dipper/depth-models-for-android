@@ -207,7 +207,8 @@ with open(os.path.join(WEIGHTS, "config.json")) as file:
     net = create_object(json.load(file)["config"]).eval()
 weights = load_file(os.path.join(WEIGHTS, "model.safetensors"))
 missing, _ = net.load_state_dict({k.removeprefix("model."): v for k, v in weights.items()}, strict=False)
-missing = [name for name in missing if name.startswith(("backbone.", "head."))]
+# The authors' weights lack some parts with "_aux" in the name. Those make the head's second picture, not the depth.
+missing = [name for name in missing if name.startswith(("backbone.", "head.")) and "_aux" not in name]
 if missing:
     sys.exit(f"The weights do not fit the network. Missing: {missing[:5]}")
 network = Distance(net).eval()
