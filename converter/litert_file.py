@@ -1,14 +1,23 @@
 """What both conversions do with a finished .tflite file: make it smaller, and check whether a phone will take it."""
 import collections
+import math
 import os
 import sys
 
+import numpy as np
+from ai_edge_litert import schema_py_generated as schema
 from ai_edge_litert.interpreter import Interpreter
 
 # The graphics chips of phones do not know these. A single one of them sends the whole model to the slow processor.
 REFUSED = {
     "GATHER_ND", "GATHER", "TOPK_V2", "PACK", "SPLIT", "FLEX_ERF", "ERF", "TRANSPOSE_CONV", "BROADCAST_TO",
 }
+
+# Phones calculate with 16 bits, where sums over many points become coarse or too large. That gives wrong numbers
+# without any error message, so averages have to be taken in small steps.
+MOST_POINTS_AT_ONCE = 100
+
+NAMES = {code: name for name, code in vars(schema.BuiltinOperator).items() if not name.startswith("_")}
 
 
 def halve(source, target):
@@ -40,19 +49,62 @@ def accept(unchecked, output, problem):
     os.replace(unchecked, output)
 
 
-def run(path, picture):
-    """Runs the file on this computer. Gives the first output, and why a phone would refuse the file, or None."""
-    model = Interpreter(model_path=path, num_threads=8)
-    model.allocate_tensors()
-    model.set_tensor(model.get_input_details()[0]["index"], picture)
-    model.invoke()
-    result = model.get_tensor(model.get_output_details()[0]["index"])
-    operations = collections.Counter(o["op_name"] for o in model._get_ops_details())
-    refused = sorted(REFUSED & set(operations))
-    large = sum(len(t["shape"]) > 4 for t in model.get_tensor_details())
-    print("Operations:", ", ".join(f"{name} {count}" for name, count in sorted(operations.items())))
+def read(path):
+    """The file's own tables."""
+    with open(path, "rb") as file:
+        return schema.ModelT.InitFromPackedBuf(bytearray(file.read()), 0)
+
+
+def operations(model):
+    """Every operation in the file as (name, operation, the part of the file it belongs to)."""
+    for graph in model.subgraphs:
+        for operation in graph.operators:
+            code = model.operatorCodes[operation.opcodeIndex]
+            name = NAMES[max(code.builtinCode, code.deprecatedBuiltinCode)]
+            if name == "CUSTOM":
+                name = code.customCode.decode().upper()
+            yield name, operation, graph
+
+
+def points_at_once(model, name, operation, graph):
+    """Over how many points an average or a sum goes, 0 for other operations."""
+    if name == "AVERAGE_POOL_2D":
+        return operation.builtinOptions.filterHeight * operation.builtinOptions.filterWidth
+    if name in ("MEAN", "SUM"):
+        shape = graph.tensors[operation.inputs[0]].shape
+        data = model.buffers[graph.tensors[operation.inputs[1]].buffer].data
+        return math.prod(int(shape[axis]) for axis in np.frombuffer(bytes(data), np.int32))
+    return 0
+
+
+def problems(model):
+    """Why a phone's graphics chip would refuse the file or calculate it wrongly. One sentence each."""
+    found = []
+    refused = sorted(REFUSED & {name for name, _, _ in operations(model)})
     if refused:
-        return result, f"It contains operations that a phone's graphics chip refuses: {', '.join(refused)}"
+        found.append(f"It contains operations that a phone's graphics chip refuses: {', '.join(refused)}.")
+    large = sum(tensor.shape is not None and len(tensor.shape) > 4 for g in model.subgraphs for tensor in g.tensors)
     if large:
-        return result, f"It contains {large} tables with more than four dimensions, which graphics chips refuse"
-    return result, None
+        found.append(f"It contains {large} tables with more than four dimensions, which graphics chips refuse.")
+    most = max((points_at_once(model, *operation) for operation in operations(model)), default=0)
+    if most > MOST_POINTS_AT_ONCE:
+        found.append(f"It adds up {most} points at once, which is too coarse with the 16 bits of a graphics chip.")
+    for name, operation, _ in operations(model):
+        options = operation.builtinOptions
+        if name.startswith("RESIZE_") and options.alignCorners and options.halfPixelCenters:
+            found.append("It enlarges with aligned corners and half pixels together, which graphics chips refuse.")
+            break
+    return found
+
+
+def run(path, picture):
+    """Runs the file on this computer. Gives the first output, and why a phone would not take the file, or None."""
+    runner = Interpreter(model_path=path, num_threads=8)
+    runner.allocate_tensors()
+    runner.set_tensor(runner.get_input_details()[0]["index"], picture)
+    runner.invoke()
+    result = runner.get_tensor(runner.get_output_details()[0]["index"])
+    model = read(path)
+    counts = collections.Counter(name for name, _, _ in operations(model))
+    print("Operations:", ", ".join(f"{name} {count}" for name, count in sorted(counts.items())))
+    return result, " ".join(problems(model)) or None
