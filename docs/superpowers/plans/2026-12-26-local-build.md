@@ -32,10 +32,10 @@
 
 **Interfaces:** Produces `models.MODELS: dict[str, Model]` with the ids `zipdepth`, `depth-anything-3-small`, `depth-anything-3-base`; `models.nearness(model, raw) -> ndarray[height, width]` from 0 to 1; `<work>/sources/<id>/origin.txt` with one line per original (`code <address> <commit>` or `file <address> <sha256>`).
 
-- [ ] Tests: ids and sizes; `nearness` puts ZipDepth's four quarters in order; distances become nearness; one colour gives zeros and not NaN.
-- [ ] Small: `DA3-SMALL` at `e08cab65ca0ec38e7826075418411ab90cab4da3`, `config.json` `a486e29e82b7ab4a7d4cefc1ea4526cfe2ae438a572c8ca98917cfbcde7447d2`, `model.safetensors` `364492e38a3a06d221ac75da7f6621ada3f2361cd24fde11ba79091e9f40efcf`.
-- [ ] `convert_depth_anything.py` stops if weights for the backbone or the head are missing; smallest correlation 0.9999.
-- [ ] Convert all three. Expected: exit code 0; ZipDepth and Base as accurate as in the gallery.
+- [x] Tests: ids and sizes; `nearness` puts ZipDepth's four quarters in order; distances become nearness; one colour gives zeros and not NaN.
+- [x] Small: `DA3-SMALL` at `e08cab65ca0ec38e7826075418411ab90cab4da3`, `config.json` `a486e29e82b7ab4a7d4cefc1ea4526cfe2ae438a572c8ca98917cfbcde7447d2`, `model.safetensors` `364492e38a3a06d221ac75da7f6621ada3f2361cd24fde11ba79091e9f40efcf`.
+- [x] `convert_depth_anything.py` stops if weights for the backbone or the head are missing; smallest correlation 0.9999.
+- [x] Convert all three. Expected: exit code 0; ZipDepth and Base as accurate as in the gallery.
 
 ### Task 2: Notice what a phone calculates wrongly
 
@@ -43,8 +43,8 @@
 
 **Interfaces:** Produces `litert_file.problems(path) -> list[str]`, used by `run`.
 
-- [ ] Tests with tiny converted networks: an average over 64 × 64 points at once is reported, the same in steps of 2 is not; enlarging with aligned corners is not reported; both flags set in the file are.
-- [ ] Implement by reading the file's own tables. Limit: 100 points for one average or sum.
+- [x] Tests with tiny converted networks: an average over 64 × 64 points at once is reported, the same in steps of 2 is not; enlarging with aligned corners is not reported; both flags set in the file are.
+- [x] Implement by reading the file's own tables. Limit: 100 points for one average or sum.
 
 ### Task 3: `build.sh` and `dist/`
 
@@ -52,19 +52,19 @@
 
 **Interfaces:** `bash build.sh [id ...]`, all models without a name. Produces `dist/{<id>-<version>.tflite, <id>-expected.png, raccoon.png, models.json, SHA256SUMS, LICENSE-*.txt, NOTICE.md}`. `dist/` holds exactly the models that were named, and is replaced only when everything is finished.
 
-- [ ] Tests: unknown name; path with a space; checksums and shapes in `models.json` agree with the files; a failure leaves the old `dist/`.
-- [ ] Setup and downloads run at the same time, and so do the conversions (about 7 GB of memory together). Each has its log in `build/logs/`.
+- [x] Tests: unknown name; path with a space; checksums and shapes in `models.json` agree with the files; a failure leaves the old `dist/`.
+- [x] Setup and downloads run at the same time, and so do the conversions (about 7 GB of memory together). Each has its log in `build/logs/`.
 
 ### Task 4: Android test
 
 **Files:** Create `android-test/` (Gradle wrapper and versions as in the apps, one library module without code of its own) with `src/androidTest/kotlin/.../DepthModelsTest.kt`. Its assets are `dist/`.
 
-- [ ] For each model in `models.json`: all of it runs on the graphics chip, every number is finite, correlation with the expected map above 0.99.
-- [ ] Run on `Pixel_8_Pro` in `H:\avd`, only if it is not running. Start it, save a snapshot, test, load the snapshot, delete it, stop the emulator without saving.
-- [ ] See the test fail once with a wrong expected map.
+- [x] For each model in `models.json`: all of it runs on the graphics chip, every number is finite, correlation with the expected map above 0.99.
+- [x] Run on `Pixel_8_Pro` in `H:\avd`, only if it is not running. Start it, save a snapshot, test, load the snapshot, delete it, stop the emulator without saving.
+- [x] See the test fail once with a wrong expected map.
 
 ### Task 5: README and final check
 
-- [ ] README in plain words: what, how to build, how to use the files, what was rewritten, measured agreement.
-- [ ] Fresh clone with `core.autocrlf=true` builds ZipDepth and gives the same checksum.
-- [ ] Merge into `development` with `--no-ff`.
+- [x] README in plain words: what, how to build, how to use the files, what was rewritten, measured agreement.
+- [x] Fresh clone with `core.autocrlf=true` builds ZipDepth and gives the same checksum.
+- [x] Merge into `development` with `--no-ff`.
