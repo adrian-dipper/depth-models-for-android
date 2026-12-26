@@ -1,0 +1,100 @@
+name: Release
+
+# Builds the models and puts them into a draft of a GitHub release when VERSION changes on main. Publishing the draft is
+# left to a person, because the models have to run on Android first, see README.md. Can also be started by hand. On
+# another branch than main it builds and checks everything, but makes no release.
+#
+# Actions are pinned to a commit: a version tag such as v4 can be moved to other code later. To update one, look up the
+# commit of its new version tag.
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+# Never cancelled halfway: the draft might exist by then, but not all of its files.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs a lot of code by others: the converter, its packages and the authors' networks. So it may not write to the
+  # repository, and hands over nothing but the finished files.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # First, so that a run that cannot succeed ends within seconds.
+      - name: Read the version and its release notes
+        id: version
+        run: |
+          version=$(tr -d '\r\n' < VERSION)
+          bash scripts/check-changelog.sh "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build the models
+        run: bash build.sh
+
+      - name: Test the scripts
+        run: bash converter/tests/run.sh
+
+      - name: Show the checksums
+        run: cat dist/SHA256SUMS
+
+      - name: Keep the logs
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: logs
+          path: build/logs
+          retention-days: 7
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dist
+          path: dist
+
+      - name: Check the files
+        run: python3 converter/check_dist.py dist "$VERSION"
+
+      - name: Make the draft
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "::error::There already is a release or a draft v$VERSION. Raise VERSION, or delete the draft."
+            exit 1
+          fi
+          bash scripts/check-changelog.sh "$VERSION" > release-notes.md
+          gh release create "v$VERSION" dist/* --draft --target "$GITHUB_SHA" --title "$VERSION" \
+            --notes-file release-notes.md
