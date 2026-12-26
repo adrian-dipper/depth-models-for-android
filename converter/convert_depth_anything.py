@@ -1,10 +1,10 @@
-"""Depth Anything 3 Base for the graphics chips of phones. Only its distance picture, for one photo at a time.
+"""Depth Anything 3 Small and Base for the graphics chips of phones. Only the distance picture, for one photo at a time.
 
-Usage: convert_depth_anything.py <source folder> <weights folder> <photo> <output file>
+Usage: convert_depth_anything.py <model> <source folder> <weights folder> <photo> <output file>
 
-Based on convert_da3.py from litert-community/Depth-Anything-3-Small on Hugging Face, which does this for the small
-model. Two things are different: enlarging keeps the corners aligned, and the head keeps its pattern for the position.
-Leaving them out, as the small model's script does, costs Base visibly more accuracy.
+Based on convert_da3.py from litert-community/Depth-Anything-3-Small on Hugging Face, which does this for Small. Two
+things are different: enlarging keeps the corners aligned, and the head keeps its pattern for the position. Leaving
+them out, as that script does, costs accuracy, with Base visibly so.
 
 A phone's graphics chip knows fewer operations than PyTorch. So some parts of the network are written in another way
 here. The script checks at the end that the finished file still sees the same depth as the original network.
@@ -22,14 +22,15 @@ from PIL import Image
 from safetensors.torch import load_file
 
 import litert_file
+from models import MODELS, scaled_nearness
 
-WIDTH, HEIGHT = 504, 896  # both have to be multiples of PATCH
 PATCH = 14
 
 # How well the finished file has to agree with the original network: correlation of the nearness, 1 is perfect.
-SMALLEST_CORRELATION = 0.999
+SMALLEST_CORRELATION = 0.9999
 
-SOURCE, WEIGHTS, PHOTO, OUTPUT = sys.argv[1:]
+MODEL, SOURCE, WEIGHTS, PHOTO, OUTPUT = sys.argv[1:]
+WIDTH, HEIGHT = MODELS[MODEL].width, MODELS[MODEL].height  # both have to be multiples of PATCH
 sys.path.insert(0, os.path.join(SOURCE, "src"))
 from depth_anything_3.cfg import create_object  # noqa: E402
 from depth_anything_3.model import dualdpt  # noqa: E402
@@ -202,21 +203,17 @@ def add_positions(self, x, W, H, ratio=0.1):
     return x + torch.cat((a, b), 1)
 
 
-def nearness(distance):
-    """As the app does it: the 2 % at both ends do not count."""
-    near = 1 / np.maximum(distance, 1e-4)
-    low, high = np.percentile(near, [2, 98])
-    return ((near - low) / (high - low)).clip(0, 1)
-
-
 with open(os.path.join(WEIGHTS, "config.json")) as file:
     net = create_object(json.load(file)["config"]).eval()
 weights = load_file(os.path.join(WEIGHTS, "model.safetensors"))
-net.load_state_dict({k.removeprefix("model."): v for k, v in weights.items()}, strict=False)
+missing, _ = net.load_state_dict({k.removeprefix("model."): v for k, v in weights.items()}, strict=False)
+missing = [name for name in missing if name.startswith(("backbone.", "head."))]
+if missing:
+    sys.exit(f"The weights do not fit the network. Missing: {missing[:5]}")
 network = Distance(net).eval()
 
 photo = Image.open(PHOTO).convert("RGB").resize((WIDTH, HEIGHT), Image.BILINEAR)
-values = (np.asarray(photo, np.float32) / 255 - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]
+values = (np.asarray(photo, np.float32) / 255 - MODELS[MODEL].mean) / MODELS[MODEL].std
 picture = torch.from_numpy(values.transpose(2, 0, 1)[None].astype(np.float32))
 
 
@@ -225,11 +222,11 @@ def distances():
         return network(picture)[0, 0].numpy()
 
 
-original = nearness(distances())
+original = scaled_nearness(distances())
 
 
 def correlation(distance):
-    return np.corrcoef(original.ravel(), nearness(distance).ravel())[0, 1]
+    return np.corrcoef(original.ravel(), scaled_nearness(distance).ravel())[0, 1]
 
 
 RotaryPositionEmbedding2D.forward = rotary_forward

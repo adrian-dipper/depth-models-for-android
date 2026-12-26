@@ -16,8 +16,9 @@ import torch.nn.functional as F
 from PIL import Image
 
 import litert_file
+from models import MODELS, interleave
 
-WIDTH, HEIGHT = 512, 896
+WIDTH, HEIGHT = MODELS["zipdepth"].width, MODELS["zipdepth"].height
 
 # How far the finished file may be from the original network, as a share of the range from the nearest to the farthest.
 LARGEST_DIFFERENCE = 0.01
@@ -136,12 +137,6 @@ def rewrite(net):
             m.conv, m.bn = torch.nn.utils.fusion.fuse_conv_bn_eval(m.conv, m.bn), nn.Identity()
     make_dense(net)
     return net.eval()
-
-
-def interleave(quarters):
-    """What the app does with the four pictures."""
-    parts = quarters.transpose(1, 2, 0).reshape(HEIGHT // 2, WIDTH // 2, 2, 2)
-    return parts.transpose(0, 2, 1, 3).reshape(HEIGHT, WIDTH)
 
 
 torch.manual_seed(0)

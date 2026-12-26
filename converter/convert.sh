@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Makes the model file for the app from the authors' original. See README.md.
-# Usage: convert.sh <zipdepth|depth-anything-base> <output file> <work folder>
+# Makes one model file for Android from the authors' original. See README.md.
+# Usage: convert.sh <model> <output file> <work folder>
 set -euo pipefail
 if [ $# -ne 3 ]; then
-    echo "Usage: convert.sh <zipdepth|depth-anything-base> <output file> <work folder>" >&2
+    echo "Usage: convert.sh <model> <output file> <work folder>" >&2
     exit 1
 fi
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -21,7 +21,8 @@ python=$work/env/bin/python
 sources=$work/sources/$model
 echo "Converting $model"
 case $model in
-    zipdepth) "$python" "$here/convert_zipdepth.py" "$sources/code" "$here/raccoon.png" "$output" ;;
-    depth-anything-base)
-        "$python" "$here/convert_depth_anything.py" "$sources/code" "$sources/weights" "$here/raccoon.png" "$output" ;;
+    zipdepth) exec "$python" "$here/convert_zipdepth.py" "$sources/code" "$here/raccoon.png" "$output" ;;
+    depth-anything-3-*)
+        exec "$python" "$here/convert_depth_anything.py" "$model" "$sources/code" "$sources/weights" \
+            "$here/raccoon.png" "$output" ;;
 esac
