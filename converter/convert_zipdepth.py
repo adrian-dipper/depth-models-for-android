@@ -5,6 +5,8 @@ Usage: convert_zipdepth.py <source folder> <photo> <output file>
 A phone's graphics chip knows fewer operations than PyTorch and calculates with 16 bits. So some parts of the network
 are written in another way here. Every one of them gives the same numbers as the original; the script checks that, and
 that the finished file still does.
+
+Contains changed parts of ZipDepth, Copyright (c) 2026 Fabio Tosi, MIT licence.
 """
 import os
 import sys

@@ -8,6 +8,9 @@ them out, as that script does, costs accuracy, with Base visibly so.
 
 A phone's graphics chip knows fewer operations than PyTorch. So some parts of the network are written in another way
 here. The script checks at the end that the finished file still sees the same depth as the original network.
+
+Contains changed parts of Depth Anything 3, Copyright (c) 2025 ByteDance Ltd. and/or its affiliates, and of DINOv2,
+Copyright (c) Meta Platforms, Inc. and affiliates. These, convert_da3.py and this file are under the Apache License 2.0.
 """
 import json
 import os
